@@ -1,0 +1,499 @@
+definitions:
+  dto.BookAPIResponse:
+    properties:
+      data:
+        allOf:
+        - $ref: '#/definitions/dto.BookResponse'
+        description: Data contains the requested book.
+      message:
+        description: Message describes the result of the operation.
+        example: Book retrieved successfully
+        type: string
+      success:
+        description: Success indicates whether the request succeeded.
+        example: true
+        type: boolean
+    type: object
+  dto.BookListAPIResponse:
+    properties:
+      data:
+        description: Data contains the list of books.
+        items:
+          $ref: '#/definitions/dto.BookResponse'
+        type: array
+      message:
+        description: Message describes the result of the operation.
+        example: Books retrieved successfully
+        type: string
+      pagination:
+        allOf:
+        - $ref: '#/definitions/dto.PaginationResponse'
+        description: Pagination contains the pagination details.
+      success:
+        description: Success indicates whether the request succeeded.
+        example: true
+        type: boolean
+    type: object
+  dto.BookResponse:
+    properties:
+      author:
+        description: Author is the author's name.
+        example: John Smith
+        type: string
+      available_copies:
+        description: AvailableCopies is the number of copies currently available.
+        example: 8
+        type: integer
+      category:
+        description: Category is the category of the book.
+        example: Programming
+        type: string
+      description:
+        description: Description provides additional information about the book.
+        example: A beginner-friendly Go programming book
+        type: string
+      id:
+        description: ID is the unique database ID of the book.
+        example: 1
+        type: integer
+      isbn:
+        description: ISBN is the unique ISBN of the book.
+        example: "9781234567890"
+        type: string
+      publisher:
+        description: Publisher is the publisher's name.
+        example: Tech Publications
+        type: string
+      title:
+        description: Title is the title of the book.
+        example: Learning Go
+        type: string
+      total_copies:
+        description: TotalCopies is the total number of copies owned.
+        example: 10
+        type: integer
+    type: object
+  dto.CreateBookRequest:
+    properties:
+      author:
+        description: Author is required and cannot be empty.
+        example: John Smith
+        type: string
+      category:
+        description: Category is required and cannot be empty.
+        example: Programming
+        type: string
+      description:
+        description: Description is optional.
+        example: A beginner-friendly Go programming book
+        type: string
+      isbn:
+        description: ISBN is required and must be unique.
+        example: "9781234567890"
+        type: string
+      publisher:
+        description: Publisher is optional.
+        example: Tech Publications
+        type: string
+      title:
+        description: Title is required and cannot be empty.
+        example: Learning Go
+        type: string
+      total_copies:
+        description: TotalCopies is required and must be greater than zero.
+        example: 10
+        type: integer
+    required:
+    - author
+    - category
+    - isbn
+    - title
+    - total_copies
+    type: object
+  dto.ErrorResponse:
+    properties:
+      message:
+        description: Message contains the reason for the failure.
+        example: Book not found
+        type: string
+      success:
+        description: Success indicates whether the request succeeded.
+        example: false
+        type: boolean
+    type: object
+  dto.MessageAPIResponse:
+    properties:
+      message:
+        description: Message describes the result of the operation.
+        example: Book deleted successfully
+        type: string
+      success:
+        description: Success indicates whether the request succeeded.
+        example: true
+        type: boolean
+    type: object
+  dto.PaginationResponse:
+    properties:
+      current_page:
+        description: CurrentPage is the current page number.
+        example: 1
+        type: integer
+      page_size:
+        description: PageSize is the number of records returned per page.
+        example: 10
+        type: integer
+      total_pages:
+        description: TotalPages is the total number of available pages.
+        example: 3
+        type: integer
+      total_records:
+        description: TotalRecords is the total number of matching books.
+        example: 25
+        type: integer
+    type: object
+  dto.UpdateBookRequest:
+    properties:
+      author:
+        description: Author is required and cannot be empty.
+        example: John Smith
+        type: string
+      category:
+        description: Category is required and cannot be empty.
+        example: Programming
+        type: string
+      description:
+        description: Description is optional.
+        example: An updated book description
+        type: string
+      isbn:
+        description: ISBN is required and must be unique across other books.
+        example: "9781234567890"
+        type: string
+      publisher:
+        description: Publisher is optional.
+        example: Tech Publications
+        type: string
+      title:
+        description: Title is required and cannot be empty.
+        example: Learning Go
+        type: string
+      total_copies:
+        description: TotalCopies is required and must be greater than zero.
+        example: 10
+        type: integer
+    required:
+    - author
+    - category
+    - isbn
+    - title
+    - total_copies
+    type: object
+info:
+  contact: {}
+paths:
+  /api/books:
+    get:
+      description: |-
+        Retrieves books with optional filtering, sorting, and pagination.
+        All query parameters are optional.
+        Defaults: page=1, limit=10, sort_by=title, sort_order=asc.
+        Filters: title, author, category. When omitted, no filter is applied.
+        Allowed sort_by values: title, author, category, created_at.
+        Allowed sort_order values: asc, desc.
+      parameters:
+      - description: Page number. Optional; default 1; minimum 1.
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: Records per page. Optional; default 10; range 1 to 100.
+        example: 10
+        in: query
+        name: limit
+        type: integer
+      - description: Filter by book title. Optional; partial match.
+        example: Go
+        in: query
+        name: title
+        type: string
+      - description: Filter by author name. Optional; partial match.
+        example: John Smith
+        in: query
+        name: author
+        type: string
+      - description: Filter by category. Optional; partial match.
+        example: Programming
+        in: query
+        name: category
+        type: string
+      - description: Sort field. Optional; default title.
+        enum:
+        - title
+        - author
+        - category
+        - created_at
+        example: title
+        in: query
+        name: sort_by
+        type: string
+      - description: Sort direction. Optional; default asc.
+        enum:
+        - asc
+        - desc
+        example: asc
+        in: query
+        name: sort_order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Books retrieved successfully
+          schema:
+            $ref: '#/definitions/dto.BookListAPIResponse'
+        "400":
+          description: Invalid pagination or sorting parameter
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Database error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: List books
+      tags:
+      - Books
+    post:
+      consumes:
+      - application/json
+      description: |-
+        Creates a new book. The available copies are automatically set equal to total copies.
+        Required fields: title (string), author (string), isbn (string), category (string), total_copies (integer greater than zero).
+        Optional fields: publisher (string), description (string).
+        ISBN must be unique. A duplicate ISBN returns HTTP 409.
+      parameters:
+      - description: 'Book details. Required: title, author, isbn, category, total_copies.
+          Optional: publisher, description.'
+        in: body
+        name: book
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateBookRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Book created successfully
+          schema:
+            $ref: '#/definitions/dto.BookAPIResponse'
+        "400":
+          description: Required field missing or invalid total copies
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "409":
+          description: ISBN already exists
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Database error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Create a book
+      tags:
+      - Books
+  /api/books/{id}:
+    delete:
+      description: |-
+        Deletes an existing book using its ID.
+        Required path parameter: id (integer, must be greater than zero).
+      parameters:
+      - description: Unique book ID. Required; must be a positive integer.
+        example: 1
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Book deleted successfully
+          schema:
+            $ref: '#/definitions/dto.MessageAPIResponse'
+        "400":
+          description: Invalid book ID
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "404":
+          description: Book not found
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Database error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Delete a book
+      tags:
+      - Books
+    get:
+      description: |-
+        Retrieves the complete details of one book using its ID.
+        Path parameter: id (integer, required, must be greater than zero).
+      parameters:
+      - description: Unique book ID. Required; must be a positive integer.
+        example: 1
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Book retrieved successfully
+          schema:
+            $ref: '#/definitions/dto.BookAPIResponse'
+        "400":
+          description: Invalid book ID
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "404":
+          description: Book not found
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Database error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Get a book
+      tags:
+      - Books
+    put:
+      consumes:
+      - application/json
+      description: |-
+        Updates an existing book using its ID.
+        Required path parameter: id (positive integer).
+        Required body fields: title (string), author (string), isbn (string), category (string), total_copies (integer greater than zero).
+        Optional body fields: publisher (string), description (string).
+        ISBN must be unique. Total copies cannot be less than the number of borrowed copies.
+      parameters:
+      - description: Unique book ID. Required; must be a positive integer.
+        example: 1
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: 'Updated book details. Required: title, author, isbn, category,
+          total_copies. Optional: publisher, description.'
+        in: body
+        name: book
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateBookRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Book updated successfully
+          schema:
+            $ref: '#/definitions/dto.BookAPIResponse'
+        "400":
+          description: Invalid input or total copies less than borrowed copies
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "404":
+          description: Book not found
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "409":
+          description: ISBN already exists
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Database error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Update a book
+      tags:
+      - Books
+  /api/books/{id}/borrow:
+    post:
+      description: Decreases the available copies of the specified book by one.
+      parameters:
+      - description: Book ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Borrow a book copy
+      tags:
+      - Books
+  /api/books/{id}/return:
+    post:
+      description: Increases the available copies of the specified book by one.
+      parameters:
+      - description: Book ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Return a book copy
+      tags:
+      - Books
+swagger: "2.0"

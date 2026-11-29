@@ -1,0 +1,319 @@
+basePath: /
+definitions:
+  dto.BorrowRequest:
+    properties:
+      book_id:
+        description: ID of the existing book to borrow.
+        example: 1
+        type: integer
+      member_id:
+        description: ID of the existing member borrowing the book.
+        example: 2
+        type: integer
+    required:
+    - book_id
+    - member_id
+    type: object
+  dto.BorrowingAPIResponse:
+    properties:
+      data:
+        allOf:
+        - $ref: '#/definitions/dto.BorrowingResponse'
+        description: Borrowing record details.
+      message:
+        description: Message describing the result.
+        example: Book borrowed successfully
+        type: string
+      success:
+        description: Indicates whether the request was successful.
+        example: true
+        type: boolean
+    type: object
+  dto.BorrowingListAPIResponse:
+    properties:
+      data:
+        description: List of borrowing records.
+        items:
+          $ref: '#/definitions/dto.BorrowingResponse'
+        type: array
+      limit:
+        description: Maximum number of records per page.
+        example: 10
+        type: integer
+      message:
+        description: Message describing the result.
+        example: Borrowing records retrieved successfully
+        type: string
+      page:
+        description: Current page number.
+        example: 1
+        type: integer
+      success:
+        description: Indicates whether the request was successful.
+        example: true
+        type: boolean
+      total:
+        description: Total number of matching borrowing records.
+        example: 25
+        type: integer
+      total_pages:
+        description: Total number of available pages.
+        example: 3
+        type: integer
+    type: object
+  dto.BorrowingResponse:
+    properties:
+      book_id:
+        description: ID of the borrowed book.
+        example: 1
+        type: integer
+      borrow_date:
+        description: Date and time when the book was borrowed.
+        example: "2026-11-27T10:00:00Z"
+        type: string
+      created_at:
+        description: Date and time when the borrowing record was created.
+        example: "2026-11-27T10:00:00Z"
+        type: string
+      due_date:
+        description: Date and time by which the book should be returned.
+        example: "2026-12-11T10:00:00Z"
+        type: string
+      id:
+        description: Unique ID of the borrowing record.
+        example: 1
+        type: integer
+      member_id:
+        description: ID of the member who borrowed the book.
+        example: 2
+        type: integer
+      return_date:
+        description: Actual date and time when the book was returned. Null while borrowed.
+        example: "2026-12-05T10:00:00Z"
+        type: string
+      status:
+        description: 'Current borrowing status: borrowed or returned.'
+        enum:
+        - borrowed
+        - returned
+        example: borrowed
+        type: string
+      updated_at:
+        description: Date and time when the borrowing record was last updated.
+        example: "2026-11-27T10:00:00Z"
+        type: string
+    type: object
+  dto.ErrorResponse:
+    properties:
+      message:
+        description: Explains why the request failed.
+        example: Invalid borrowing request
+        type: string
+      success:
+        description: Indicates whether the request was successful.
+        example: false
+        type: boolean
+    type: object
+host: localhost:8083
+info:
+  contact: {}
+  description: REST API documentation for the Library Management System Borrowing
+    Service.
+  title: Borrowing Service API
+  version: "1.0"
+paths:
+  /api/borrowings:
+    get:
+      description: Retrieves borrowing records using filtering, sorting, and pagination.
+      parameters:
+      - description: 'Page number (default: 1)'
+        example: 1
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - description: 'Records per page (default: 10, maximum: 100)'
+        example: 10
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Filter by Book ID
+        example: 1
+        in: query
+        minimum: 1
+        name: book_id
+        type: integer
+      - description: Filter by Member ID
+        example: 2
+        in: query
+        minimum: 1
+        name: member_id
+        type: integer
+      - description: Filter by borrowing status
+        enum:
+        - borrowed
+        - returned
+        example: borrowed
+        in: query
+        name: status
+        type: string
+      - description: Field used for sorting
+        enum:
+        - id
+        - book_id
+        - member_id
+        - borrow_date
+        - due_date
+        - return_date
+        - status
+        - created_at
+        - updated_at
+        example: borrow_date
+        in: query
+        name: sort_by
+        type: string
+      - description: Sorting order
+        enum:
+        - ASC
+        - DESC
+        example: ASC
+        in: query
+        name: sort_order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Borrowing records retrieved successfully
+          schema:
+            $ref: '#/definitions/dto.BorrowingListAPIResponse'
+        "400":
+          description: Invalid query parameters
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: List borrowing records
+      tags:
+      - Borrowings
+    post:
+      consumes:
+      - application/json
+      description: Creates a borrowing record after checking the book and member.
+        The borrowing period is 14 days.
+      parameters:
+      - description: 'Borrowing request details: book_id and member_id'
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.BorrowRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Book borrowed successfully
+          schema:
+            $ref: '#/definitions/dto.BorrowingAPIResponse'
+        "400":
+          description: Invalid input, unavailable book, or borrowing limit reached
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Borrow a book
+      tags:
+      - Borrowings
+  /api/borrowings/{id}:
+    delete:
+      description: Deletes a returned borrowing record. Active borrowing records cannot
+        be deleted.
+      parameters:
+      - description: Borrowing record ID
+        example: 1
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Borrowing record deleted successfully
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "400":
+          description: Invalid ID or active borrowing record
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "404":
+          description: Borrowing record not found
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Delete a borrowing record
+      tags:
+      - Borrowings
+    get:
+      description: Retrieves a borrowing record using its ID.
+      parameters:
+      - description: Borrowing record ID
+        example: 1
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Borrowing record retrieved successfully
+          schema:
+            $ref: '#/definitions/dto.BorrowingAPIResponse'
+        "400":
+          description: Invalid borrowing ID
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "404":
+          description: Borrowing record not found
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Get a borrowing record
+      tags:
+      - Borrowings
+  /api/borrowings/{id}/return:
+    post:
+      description: Returns a borrowed book and updates its borrowing record.
+      parameters:
+      - description: Borrowing record ID
+        example: 1
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Book returned successfully
+          schema:
+            $ref: '#/definitions/dto.BorrowingAPIResponse'
+        "400":
+          description: Invalid borrowing ID or record already returned
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+        "404":
+          description: Borrowing record not found
+          schema:
+            $ref: '#/definitions/dto.ErrorResponse'
+      summary: Return a borrowed book
+      tags:
+      - Borrowings
+schemes:
+- http
+swagger: "2.0"

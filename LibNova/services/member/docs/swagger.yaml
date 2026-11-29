@@ -1,0 +1,335 @@
+basePath: /
+definitions:
+  dto.CreateMemberRequest:
+    properties:
+      age:
+        type: integer
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+      phone_number:
+        type: string
+    type: object
+  dto.CredentialMemberResponse:
+    properties:
+      id:
+        description: ID is the Member's unique ID.
+        example: 1
+        type: integer
+      username:
+        description: Username is the Member's registered username.
+        example: ganesh
+        type: string
+    type: object
+  dto.CredentialVerificationRequest:
+    properties:
+      password:
+        description: Password is the plain-text password supplied during login.
+        example: Member@123
+        type: string
+      username:
+        description: Username is the Member's registered username.
+        example: ganesh
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  dto.CredentialVerificationResponse:
+    properties:
+      data:
+        allOf:
+        - $ref: '#/definitions/dto.CredentialMemberResponse'
+        description: Data contains safe Member information after successful verification.
+      message:
+        description: Message describes the verification result.
+        example: Credentials verified successfully
+        type: string
+      success:
+        description: Success indicates whether the credentials are valid.
+        example: true
+        type: boolean
+    type: object
+  dto.MemberResponse:
+    properties:
+      age:
+        type: integer
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      phone_number:
+        type: string
+      updated_at:
+        type: string
+      username:
+        type: string
+    type: object
+  dto.UpdateMemberRequest:
+    properties:
+      age:
+        type: integer
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        type: string
+      phone_number:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: REST API documentation for managing library members.
+  title: Library Management System - Member Service API
+  version: "1.0"
+paths:
+  /api/members:
+    get:
+      description: Retrieves members with optional filtering, sorting and pagination.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Records per page
+        in: query
+        name: limit
+        type: integer
+      - description: Filter by member name
+        in: query
+        name: name
+        type: string
+      - description: Filter by age
+        in: query
+        name: age
+        type: integer
+      - description: Filter by email
+        in: query
+        name: email
+        type: string
+      - description: Filter by phone number
+        in: query
+        name: phone_number
+        type: string
+      - default: name
+        description: 'Sort field: name, age, email, phone_number, created_at, updated_at'
+        in: query
+        name: sort_by
+        type: string
+      - default: ASC
+        description: ASC or DESC
+        in: query
+        name: sort_order
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get all members
+      tags:
+      - Members
+    post:
+      consumes:
+      - application/json
+      description: Creates a member with a username equal to the member name.
+      parameters:
+      - description: Member details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateMemberRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.MemberResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Create a member
+      tags:
+      - Members
+  /api/members/{id}:
+    delete:
+      description: Deletes a member using the member ID.
+      parameters:
+      - description: Member ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Delete a member
+      tags:
+      - Members
+    get:
+      description: Retrieves one member using the member ID.
+      parameters:
+      - description: Member ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.MemberResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Get a member by ID
+      tags:
+      - Members
+    put:
+      consumes:
+      - application/json
+      description: Updates member details. Password is optional and is never returned.
+      parameters:
+      - description: Member ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Updated member details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateMemberRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.MemberResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties: true
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Update a member
+      tags:
+      - Members
+  /api/members/verify-credentials:
+    post:
+      consumes:
+      - application/json
+      description: Checks a Member's username and password for Auth Service.
+      parameters:
+      - description: Member credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CredentialVerificationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.CredentialVerificationResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.CredentialVerificationResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.CredentialVerificationResponse'
+      summary: Verify Member credentials
+      tags:
+      - Member Authentication
+swagger: "2.0"
